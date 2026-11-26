@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+/*
+ * Identidade Luzmana (a mesma do site luzmana.com.br):
+ * preto e branco, com o azul #1F4FE0 de destaque e a fonte Outfit.
+ */
+@theme {
+  --font-sans: "Outfit Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-tinta: #0b0b0b;
+  --color-grafite: #1a1a1a;
+  --color-papel: #f6f6f4;
+  --color-azul: #1f4fe0;
+  --color-azul-escuro: #173cae;
+  --color-azul-claro: #8fa8ff;
+  --color-linha: #e2e2de;
+  --color-cinza: #5c5c58;
+  --color-tenue: #898781;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+}
+body {
+  color: var(--color-tinta);
+  background: var(--color-papel);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-azul);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@layer components {
+  .painel {
+    @apply rounded-2xl border border-linha bg-white;
+  }
+  .sobrancelha {
+    @apply text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-cinza;
+  }
+  .olho {
+    @apply text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-azul;
+  }
+  .rotulo-campo {
+    @apply mb-1 block text-xs font-medium text-cinza;
+  }
+  .campo {
+    @apply w-full rounded-lg border border-linha bg-white px-3 py-2 text-sm text-tinta placeholder:text-tenue focus:border-azul focus:outline-none focus:ring-2 focus:ring-azul/20 disabled:bg-papel disabled:text-tenue;
+  }
+  .numero {
+    @apply font-semibold tabular-nums;
+  }
+  .cabecalho-tabela {
+    @apply text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-cinza;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-azul {
+    @apply bg-azul text-white hover:bg-azul-escuro;
+  }
+  .btn-preto {
+    @apply bg-tinta text-white hover:bg-grafite;
+  }
+  .btn-contorno {
+    @apply border border-linha bg-white text-tinta hover:border-tinta;
+  }
+  .btn-perigo {
+    @apply border border-red-200 bg-white text-red-700 hover:bg-red-50;
+  }
+  .link {
+    @apply font-medium text-azul underline-offset-2 hover:underline;
+  }
+  .aviso-erro {
+    @apply rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800;
+  }
+  .aviso-ok {
+    @apply rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800;
+  }
+}
+
+/* Barra de meta: cresce ao abrir a tela. */
+@keyframes preencher {
+  from {
+    width: 0;
+  }
+}
+.preenche {
+  animation: preencher 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preenche {
+    animation: none;
+  }
+}

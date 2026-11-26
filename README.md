@@ -1,0 +1,57 @@
+# Painel Luzmana
+
+Sistema interno da equipe Luzmana em **painel.luzmana.com.br**. Só entra quem tem login.
+Next.js 16 + Tailwind v4, hospedado na Vercel.
+
+## O que tem
+
+| Tela | Quem vê | O que faz |
+|---|---|---|
+| Início | todos | Avisos (master/diretoria publicam) e andamento da meta da equipe no ciclo |
+| Equipes | todos (supervisão vê só a dela) | Master/diretoria montam a equipe de cada supervisora e a meta de cada vendedor (padrão 13 cotas = R$ 780.000). Meta da supervisora = soma da equipe |
+| Dashboard de vendas | todos | Filtros (ciclo ou datas, supervisão, operador, auditoria, status), KPIs, barras e pizza por equipe, tabela de supervisão, top 10 vendedores e crédito por dia útil |
+| Meus clientes | todos (supervisão vê só a equipe dela) | Igual ao Polaris: filtros, KPIs, lista e ficha completa do cliente |
+| Relatórios | master e diretoria | Fechamento de vendas em .xlsx e .pdf (mesma regra do Streamlit: só STATUS ATIVO) |
+| Usuários | master e diretoria | Criar, editar (nome, e-mail, tipo, ativo), trocar senha e excluir. Só o master mexe em master |
+
+## De onde vêm os dados
+
+- **Vendas:** planilha "ACOMPANHAMENTO VENDAS - LUZMANA", aba `VENDAS -LM` (Google Sheets), só leitura.
+  As colunas são achadas pelo nome do cabeçalho. A leitura fica 3 minutos em memória; o botão
+  "Planilha lida às…" força uma nova leitura.
+- **Logins, equipes, metas e avisos:** Supabase `portal-okubo`, schema `painel_luzmana`
+  (separado do Polaris). Migração em `supabase/migrations/`.
+- Ciclo: dia 20 a dia 19, com o nome do mês em que termina. Dias úteis sem feriados nacionais.
+- Cota = R$ 60.000. Venda com STATUS cancelado não conta na meta (aparece à parte).
+
+## Rodar no computador
+
+```bash
+npm install
+cp .env.example .env.local     # preencher (ver o próprio arquivo)
+npm run dev                    # http://localhost:3000
+```
+
+Para testar sem o Google, aponte `PLANILHA_LOCAL_CSV` para um CSV com o mesmo cabeçalho da aba.
+
+## Primeiro acesso
+
+```bash
+npm run criar-usuario          # cria o primeiro master; a senha é digitada no terminal
+```
+
+Depois disso, todo o resto (diretoria, supervisoras) é criado na tela **Usuários**. Cada supervisora
+precisa do "nome na coluna SUPERVISÃO" igual ao da planilha.
+
+## Variáveis de ambiente (Vercel > Settings > Environment Variables)
+
+`SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SESSAO_SEGREDO`, `PLANILHA_VENDAS_ID`, `PLANILHA_VENDAS_ABA`,
+`GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`. Descrição de cada uma em `.env.example`.
+
+## Segurança
+
+- Senhas com bcrypt; 5 erros seguidos bloqueiam o login por 15 minutos.
+- Sessão em cookie assinado (12 h). Trocar a senha ou desativar alguém derruba a sessão na hora.
+- A chave do Supabase só existe no servidor (`src/lib/banco.ts` tem `server-only`).
+- O schema `painel_luzmana` tem RLS ligado e nenhuma política: a chave pública não lê nada.
+- Páginas com `noindex` e `X-Frame-Options: DENY`.
