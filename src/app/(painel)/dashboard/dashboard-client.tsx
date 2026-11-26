@@ -28,6 +28,7 @@ export default function DashboardClient({
   cicloPadrao,
   hoje,
   lidaEm,
+  semData = [],
 }: {
   vendas: VendaResumo[];
   equipes: { equipe: string; vendedores: string[] }[];
@@ -35,6 +36,7 @@ export default function DashboardClient({
   cicloPadrao: string;
   hoje: string;
   lidaEm: number;
+  semData?: number[];
 }) {
   const inicial = ciclos.find((c) => c.chave === cicloPadrao);
   const [modo, setModo] = useFiltroLembrado<ModoPeriodo>("dash.modo", "ciclo");
@@ -188,6 +190,14 @@ export default function DashboardClient({
           </>
         }
       />
+
+      {semData.length > 0 && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+          {semData.length === 1 ? "A linha" : "As linhas"} {semData.slice(0, 8).join(", ")}
+          {semData.length > 8 && ` e mais ${semData.length - 8}`} da planilha{" "}
+          {semData.length === 1 ? "ficou" : "ficaram"} de fora por não ter DATA VENDA válida (dd/mm/aaaa).
+        </p>
+      )}
 
       {/* Filtros */}
       <div className="painel p-4">

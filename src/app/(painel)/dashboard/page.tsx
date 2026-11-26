@@ -47,6 +47,7 @@ export default async function DashboardPage() {
       cicloPadrao={cicloAtual().chave}
       hoje={hojeIso()}
       lidaEm={base.lidaEm}
+      semData={base.semData}
     />
   );
 }

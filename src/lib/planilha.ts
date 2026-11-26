@@ -46,8 +46,8 @@ type Base = {
   cabecalhos: string[];
   linhas: string[][];
   lidaEm: number;
-  /** Linhas descartadas por não terem DATA VENDA válida. */
-  semData: number;
+  /** Números das linhas descartadas por não terem DATA VENDA válida. */
+  semData: number[];
 };
 
 const VALIDADE_MS = 3 * 60 * 1000;
@@ -126,13 +126,13 @@ async function buscarBase(): Promise<Base> {
     pegar(l, i).toUpperCase() || padrao;
 
   const vendas: Venda[] = [];
-  let semData = 0;
+  const semData: number[] = [];
 
   linhas.forEach((l, i) => {
     if (l.every((c) => !limpar(c))) return; // linha vazia
     const data = dataIso(pegar(l, col.data));
     if (!data) {
-      semData++;
+      semData.push(i + 2);
       return;
     }
     vendas.push({
