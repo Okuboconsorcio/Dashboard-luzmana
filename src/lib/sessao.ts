@@ -58,8 +58,8 @@ export type Sessao = {
   nome: string;
   email: string;
   tipo: TipoUsuario;
-  /** Como a supervisora aparece na coluna SUPERVISÃO da planilha. */
-  nomePlanilha: string | null;
+  /** Equipe da supervisora (vazio para master e diretoria). */
+  equipeId: string | null;
   gestor: boolean;
 };
 
@@ -83,7 +83,7 @@ export const lerSessao = cache(async (): Promise<Sessao | null> => {
 
   const { data } = await banco()
     .from("usuarios")
-    .select("id, nome, email, tipo, nome_planilha, ativo, sessao_versao")
+    .select("id, nome, email, tipo, equipe_id, ativo, sessao_versao")
     .eq("id", id)
     .maybeSingle();
 
@@ -94,7 +94,7 @@ export const lerSessao = cache(async (): Promise<Sessao | null> => {
     nome: data.nome,
     email: data.email,
     tipo: data.tipo as TipoUsuario,
-    nomePlanilha: data.nome_planilha,
+    equipeId: data.equipe_id,
     gestor: ehGestor(data.tipo),
   };
 });

@@ -1,13 +1,21 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { TIPOS, nomeDoTipo, type TipoUsuario, type Usuario } from "@/lib/tipos";
+import { TIPOS, nomeDoTipo, type Equipe, type TipoUsuario, type Usuario } from "@/lib/tipos";
 import { dataHoraBr } from "@/lib/formato";
 import { criarUsuario, editarUsuario, excluirUsuario, trocarSenha, type Estado } from "./actions";
 
 type Eu = { id: string; tipo: TipoUsuario };
 
-export default function UsuariosClient({ usuarios, eu }: { usuarios: Usuario[]; eu: Eu }) {
+export default function UsuariosClient({
+  usuarios,
+  equipes,
+  eu,
+}: {
+  usuarios: Usuario[];
+  equipes: Equipe[];
+  eu: Eu;
+}) {
   const [criando, setCriando] = useState(false);
   const [editando, setEditando] = useState<string | null>(null);
   const [senhaDe, setSenhaDe] = useState<string | null>(null);
@@ -29,7 +37,7 @@ export default function UsuariosClient({ usuarios, eu }: { usuarios: Usuario[]; 
         )}
       </div>
 
-      {criando && <FormUsuario eu={eu} aoFechar={() => setCriando(false)} />}
+      {criando && <FormUsuario eu={eu} equipes={equipes} aoFechar={() => setCriando(false)} />}
 
       {mensagem.erro && <p className="aviso-erro">{mensagem.erro}</p>}
       {mensagem.ok && <p className="aviso-ok">{mensagem.ok}</p>}
@@ -41,7 +49,7 @@ export default function UsuariosClient({ usuarios, eu }: { usuarios: Usuario[]; 
               <th className="px-5 py-3">Nome</th>
               <th className="px-4 py-3">E-mail</th>
               <th className="px-4 py-3">Tipo</th>
-              <th className="px-4 py-3">Nome na planilha</th>
+              <th className="px-4 py-3">Equipe</th>
               <th className="px-4 py-3">Último acesso</th>
               <th className="px-5 py-3 text-right">Ações</th>
             </tr>
@@ -52,6 +60,7 @@ export default function UsuariosClient({ usuarios, eu }: { usuarios: Usuario[]; 
                 key={u.id}
                 u={u}
                 eu={eu}
+                equipes={equipes}
                 podeMexer={podeMexer(u.tipo)}
                 editando={editando === u.id}
                 trocandoSenha={senhaDe === u.id}
@@ -83,6 +92,7 @@ export default function UsuariosClient({ usuarios, eu }: { usuarios: Usuario[]; 
 function FragmentoUsuario({
   u,
   eu,
+  equipes,
   podeMexer,
   editando,
   trocandoSenha,
@@ -93,6 +103,7 @@ function FragmentoUsuario({
 }: {
   u: Usuario;
   eu: Eu;
+  equipes: Equipe[];
   podeMexer: boolean;
   editando: boolean;
   trocandoSenha: boolean;
@@ -119,7 +130,7 @@ function FragmentoUsuario({
             {nomeDoTipo(u.tipo)}
           </span>
         </td>
-        <td className="px-4 py-3 text-cinza">{u.nome_planilha ?? "—"}</td>
+        <td className="px-4 py-3 text-cinza">{equipes.find((e) => e.id === u.equipe_id)?.nome ?? "—"}</td>
         <td className="px-4 py-3 text-cinza">{u.ultimo_acesso ? dataHoraBr(u.ultimo_acesso) : "nunca entrou"}</td>
         <td className="px-5 py-3 text-right">
           {podeMexer ? (
@@ -138,7 +149,7 @@ function FragmentoUsuario({
       {editando && (
         <tr className="border-b border-linha bg-papel/60">
           <td colSpan={6} className="px-5 py-4">
-            <FormUsuario eu={eu} usuario={u} aoFechar={aoFechar} />
+            <FormUsuario eu={eu} equipes={equipes} usuario={u} aoFechar={aoFechar} />
           </td>
         </tr>
       )}
@@ -153,7 +164,17 @@ function FragmentoUsuario({
   );
 }
 
-function FormUsuario({ eu, usuario, aoFechar }: { eu: Eu; usuario?: Usuario; aoFechar: () => void }) {
+function FormUsuario({
+  eu,
+  equipes,
+  usuario,
+  aoFechar,
+}: {
+  eu: Eu;
+  equipes: Equipe[];
+  usuario?: Usuario;
+  aoFechar: () => void;
+}) {
   const [estado, acao, enviando] = useActionState<Estado, FormData>(
     usuario ? editarUsuario : criarUsuario,
     {}
@@ -205,14 +226,19 @@ function FormUsuario({ eu, usuario, aoFechar }: { eu: Eu; usuario?: Usuario; aoF
         </div>
         {tipo === "supervisao" ? (
           <div>
-            <label className="rotulo-campo">Nome na coluna SUPERVISÃO</label>
-            <input
-              name="nome_planilha"
-              required
-              defaultValue={usuario?.nome_planilha ?? ""}
-              placeholder="Ex.: JOYCE SILVA"
-              className="campo"
-            />
+            <label className="rotulo-campo">Equipe dela</label>
+            <select name="equipe_id" required defaultValue={usuario?.equipe_id ?? ""} className="campo">
+              <option value="" disabled>
+                Escolha a equipe
+              </option>
+              {equipes
+                .filter((e) => e.ativa || e.id === usuario?.equipe_id)
+                .map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.nome}
+                  </option>
+                ))}
+            </select>
           </div>
         ) : (
           <div />

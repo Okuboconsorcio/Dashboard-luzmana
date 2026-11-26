@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import type { Ciclo } from "@/lib/ciclos";
-import { diasUteisEntre, ehDiaUtil } from "@/lib/ciclos";
+import { cicloDaData, diasUteisEntre, ehDiaUtil } from "@/lib/ciclos";
 import { useFiltroLembrado } from "@/lib/filtros-lembrados";
 import { VALOR_DA_COTA, cotasDe, dataBr, moeda, numero, percentual } from "@/lib/formato";
 import { chaveNome } from "@/lib/texto";
@@ -31,7 +31,7 @@ export default function DashboardClient({
   semData = [],
 }: {
   vendas: VendaResumo[];
-  equipes: { equipe: string; vendedores: string[] }[];
+  equipes: { equipe: string; alocacoes: { vendedorId: string; inicio: string; fim: string | null }[] }[];
   ciclos: Ciclo[];
   cicloPadrao: string;
   hoje: string;
@@ -83,18 +83,25 @@ export default function DashboardClient({
   const cotasVendidas = credito / VALOR_DA_COTA;
   const ticket = contratos ? credito / contratos : 0;
 
-  // Operadores ativos = vendedores cadastrados nas equipes (respeitando os
-  // filtros de supervisão e operador). Sem equipes montadas ainda, conta quem
-  // vendeu no período.
+  // Operadores ativos = quem estava nas equipes no ciclo (o escolhido, ou o da
+  // data final quando o filtro é por período), respeitando a supervisão filtrada.
+  // Sem ninguém nas equipes naquele ciclo, conta quem vendeu no período.
+  const cicloBase = modo === "ciclo" && cicloSel ? cicloSel.chave : cicloDaData(fim || hoje).chave;
   const operadoresAtivos = useMemo(() => {
     if (fOp) return 1;
-    const cadastrados = equipes
-      .filter((e) => !fSup || chaveNome(e.equipe) === chaveNome(fSup))
-      .flatMap((e) => e.vendedores);
-    if (cadastrados.length > 0) return new Set(cadastrados.map(chaveNome)).size;
+    const ids = new Set(
+      equipes
+        .filter((e) => !fSup || chaveNome(e.equipe) === chaveNome(fSup))
+        .flatMap((e) => e.alocacoes)
+        .filter((a) => a.inicio <= cicloBase && (a.fim === null || a.fim >= cicloBase))
+        .map((a) => a.vendedorId)
+    );
+    if (ids.size > 0) return ids.size;
     return new Set(filtradas.map((v) => v.operador)).size;
-  }, [equipes, fSup, fOp, filtradas]);
-  const usaCadastro = !fOp && equipes.some((e) => e.vendedores.length > 0);
+  }, [equipes, fSup, fOp, filtradas, cicloBase]);
+  const usaCadastro =
+    !fOp &&
+    equipes.some((e) => e.alocacoes.some((a) => a.inicio <= cicloBase && (a.fim === null || a.fim >= cicloBase)));
   const mediaCotas = operadoresAtivos ? cotasVendidas / operadoresAtivos : 0;
 
   /* ─── Por equipe ──────────────────────────────────────────────── */

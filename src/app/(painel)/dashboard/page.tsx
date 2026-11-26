@@ -1,7 +1,7 @@
 import { exigirSessao } from "@/lib/sessao";
 import { lerVendas } from "@/lib/planilha";
 import { cicloAtual, hojeIso, listarCiclos } from "@/lib/ciclos";
-import { carregarEquipes, nomeDaEquipe } from "@/lib/equipes";
+import { carregarEstrutura } from "@/lib/equipes";
 import Cabecalho from "@/components/cabecalho";
 import ErroPlanilha from "@/components/erro-planilha";
 import DashboardClient, { type VendaResumo } from "./dashboard-client";
@@ -33,10 +33,13 @@ export default async function DashboardPage() {
     status: v.status,
   }));
 
-  // Vendedores cadastrados em Equipes: base do "operadores ativos".
-  const equipes = (await carregarEquipes()).map((e) => ({
-    equipe: nomeDaEquipe(e),
-    vendedores: e.vendedores.map((v) => v.nome),
+  // Quem estava em cada equipe em cada ciclo: base do "operadores ativos".
+  const est = await carregarEstrutura();
+  const equipes = est.equipes.map((e) => ({
+    equipe: e.nome_planilha,
+    alocacoes: est.alocacoes
+      .filter((a) => a.equipe_id === e.id)
+      .map((a) => ({ vendedorId: a.vendedor_id, inicio: a.ciclo_inicio, fim: a.ciclo_fim })),
   }));
 
   return (

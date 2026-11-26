@@ -2,7 +2,7 @@
 
 import { exigirSessao } from "@/lib/sessao";
 import { lerVendas, linhaCompleta } from "@/lib/planilha";
-import { carregarEquipes, vendasDoEscopo } from "@/lib/equipes";
+import { carregarEstrutura, vendasDoEscopo } from "@/lib/equipes";
 
 export type Ficha = { campos: { rotulo: string; valor: string }[] } | { erro: string };
 
@@ -19,7 +19,7 @@ export async function abrirFicha(linha: number, contrato: string): Promise<Ficha
     return { erro: "A planilha mudou desde que a tela abriu. Clique em atualizar e tente de novo." };
   }
   if (!s.gestor) {
-    const permitidas = vendasDoEscopo([venda], s, await carregarEquipes());
+    const permitidas = vendasDoEscopo([venda], s, await carregarEstrutura());
     if (permitidas.length === 0) return { erro: "Este cliente não é da sua equipe." };
   }
   const completa = await linhaCompleta(linha);

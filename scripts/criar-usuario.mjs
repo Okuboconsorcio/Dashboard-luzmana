@@ -37,11 +37,8 @@ function perguntarSenha(q) {
 
 const nome = (await perguntar("Nome: ")).trim();
 const email = (await perguntar("E-mail (login): ")).trim().toLowerCase();
-const tipo = ((await perguntar("Tipo [master/diretoria/supervisao] (master): ")).trim() || "master").toLowerCase();
-let nome_planilha = null;
-if (tipo === "supervisao") {
-  nome_planilha = (await perguntar("Nome na coluna SUPERVISÃO da planilha: ")).trim().toUpperCase();
-}
+// Supervisão se cria pela tela Usuários (lá ela é ligada à equipe).
+const tipo = ((await perguntar("Tipo [master/diretoria] (master): ")).trim() || "master").toLowerCase();
 const senha = await perguntarSenha("Senha (mín. 10 caracteres): ");
 const confirma = await perguntarSenha("Repita a senha: ");
 rl.close();
@@ -50,8 +47,8 @@ if (!nome || !email.includes("@")) {
   console.error("Nome ou e-mail inválido.");
   process.exit(1);
 }
-if (!["master", "diretoria", "supervisao"].includes(tipo)) {
-  console.error("Tipo inválido.");
+if (!["master", "diretoria"].includes(tipo)) {
+  console.error("Tipo inválido. Supervisão se cria pela tela Usuários.");
   process.exit(1);
 }
 if (senha.length < 10 || senha !== confirma) {
@@ -69,9 +66,9 @@ const { data: existe } = await banco.from("usuarios").select("id, sessao_versao"
 const { error } = existe
   ? await banco
       .from("usuarios")
-      .update({ nome, tipo, nome_planilha, senha_hash, ativo: true, sessao_versao: existe.sessao_versao + 1 })
+      .update({ nome, tipo, senha_hash, ativo: true, sessao_versao: existe.sessao_versao + 1 })
       .eq("id", existe.id)
-  : await banco.from("usuarios").insert({ nome, email, tipo, nome_planilha, senha_hash });
+  : await banco.from("usuarios").insert({ nome, email, tipo, senha_hash });
 
 if (error) {
   console.error("Erro ao gravar:", error.message);

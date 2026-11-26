@@ -21,17 +21,46 @@ export type Usuario = {
   nome: string;
   email: string;
   tipo: TipoUsuario;
-  nome_planilha: string | null;
+  equipe_id: string | null;
   ativo: boolean;
   ultimo_acesso: string | null;
   criado_em: string;
 };
 
+/** O time. `nome_planilha` = como a supervisora aparece na coluna SUPERVISÃO. */
+export type Equipe = {
+  id: string;
+  nome: string;
+  nome_planilha: string;
+  ativa: boolean;
+};
+
+/** A pessoa, com os nomes com que aparece na coluna OPERADOR(A). */
 export type Vendedor = {
   id: string;
   nome: string;
-  supervisora_id: string;
+  nomes_planilha: string[];
+};
+
+/** "Vendedor na equipe X com meta Y, do ciclo A ao B (vazio = segue valendo)." */
+export type Alocacao = {
+  id: string;
+  vendedor_id: string;
+  equipe_id: string;
   meta: number;
+  ciclo_inicio: string;
+  ciclo_fim: string | null;
+};
+
+export type EventoHistorico = {
+  id: string;
+  quando: string;
+  autor_nome: string | null;
+  acao: string;
+  vendedor_nome: string | null;
+  equipe_nome: string | null;
+  ciclo: string | null;
+  detalhe: string | null;
 };
 
 export type Aviso = {

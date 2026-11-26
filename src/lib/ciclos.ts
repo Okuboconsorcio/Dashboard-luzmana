@@ -250,3 +250,29 @@ export function formatarHorasUteis(horas: number): string {
   const arredondado = dias < 10 ? Math.round(dias * 10) / 10 : Math.round(dias);
   return `${String(arredondado).replace(".", ",")} dia${arredondado === 1 ? "" : "s"} úteis`;
 }
+
+// ─── Aritmética de ciclo pela chave ("AAAA-MM") ────────────────────────────────
+
+/** "2026-12" → "2026-11". */
+export function cicloAnterior(chave: string): string {
+  const ano = Number(chave.slice(0, 4));
+  const mes = Number(chave.slice(5, 7));
+  return mes === 1 ? `${ano - 1}-12` : `${ano}-${pad(mes - 1)}`;
+}
+
+/** "2026-12" → "2027-01". */
+export function cicloSeguinte(chave: string): string {
+  const ano = Number(chave.slice(0, 4));
+  const mes = Number(chave.slice(5, 7));
+  return mes === 12 ? `${ano + 1}-01` : `${ano}-${pad(mes + 1)}`;
+}
+
+/** O ciclo pela chave "AAAA-MM". */
+export function cicloPorChave(chave: string): Ciclo {
+  return cicloPorMesFinal(Number(chave.slice(0, 4)), Number(chave.slice(5, 7)));
+}
+
+/** "2026-12" → "Dezembro/2026". */
+export function nomeDoCiclo(chave: string): string {
+  return cicloPorChave(chave).nome;
+}

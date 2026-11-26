@@ -3,7 +3,7 @@ import { banco } from "@/lib/banco";
 import { exigirSessao } from "@/lib/sessao";
 import { lerVendas } from "@/lib/planilha";
 import { cicloAtual, hojeIso } from "@/lib/ciclos";
-import { carregarEquipes, equipesVisiveis, linhasDeMeta } from "@/lib/equipes";
+import { carregarEstrutura, equipesVisiveis, linhasDeMeta } from "@/lib/equipes";
 import type { Aviso } from "@/lib/tipos";
 import PainelMeta from "@/components/painel-meta";
 import ErroPlanilha from "@/components/erro-planilha";
@@ -22,7 +22,8 @@ export default async function InicioPage() {
     .order("criado_em", { ascending: false })
     .limit(30);
 
-  const equipes = equipesVisiveis(await carregarEquipes(), s);
+  const est = await carregarEstrutura();
+  const equipes = equipesVisiveis(est, s);
 
   let erroPlanilha = "";
   let lidaEm: number | undefined;
@@ -73,17 +74,17 @@ export default async function InicioPage() {
           {!erroPlanilha && equipes.length === 0 && (
             <p className="painel px-5 py-6 text-sm text-cinza">
               {s.gestor
-                ? "Nenhuma supervisora cadastrada ainda. Crie os logins de supervisão em Usuários e monte as equipes em Equipes."
-                : "Sua equipe ainda não foi montada. Peça à diretoria para cadastrar seus vendedores."}
+                ? "Nenhuma equipe cadastrada ainda. Monte as equipes em Equipes."
+                : "Seu login ainda não está ligado a uma equipe. Peça à diretoria para ajustar em Usuários."}
             </p>
           )}
 
           {!erroPlanilha &&
             equipes.map((e) => (
               <PainelMeta
-                key={e.supervisora.id}
-                titulo={s.gestor ? `Equipe ${e.supervisora.nome}` : "Minha equipe"}
-                linhas={linhasDeMeta(e, vendasDoCiclo)}
+                key={e.id}
+                titulo={s.gestor ? `Equipe ${e.nome}` : "Minha equipe"}
+                linhas={linhasDeMeta(est, e.id, ciclo.chave, vendasDoCiclo)}
                 ciclo={ciclo}
                 hoje={hoje}
                 mostrarEquipe={!s.gestor}

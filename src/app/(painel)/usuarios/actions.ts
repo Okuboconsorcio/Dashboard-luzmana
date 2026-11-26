@@ -29,8 +29,7 @@ function lerCampos(form: FormData) {
     nome: limpar(String(form.get("nome") ?? "")),
     email: String(form.get("email") ?? "").trim().toLowerCase(),
     tipo,
-    nome_planilha:
-      tipo === "supervisao" ? limpar(String(form.get("nome_planilha") ?? "")).toUpperCase() || null : null,
+    equipe_id: tipo === "supervisao" ? String(form.get("equipe_id") ?? "") || null : null,
   };
 }
 
@@ -38,8 +37,7 @@ function validar(c: ReturnType<typeof lerCampos>): string | null {
   if (!c.nome) return "Preencha o nome.";
   if (!EMAIL_OK.test(c.email)) return "E-mail inválido.";
   if (!TIPOS_VALIDOS.includes(c.tipo)) return "Escolha o tipo de usuário.";
-  if (c.tipo === "supervisao" && !c.nome_planilha)
-    return "Para Supervisão, informe o nome como aparece na coluna SUPERVISÃO da planilha.";
+  if (c.tipo === "supervisao" && !c.equipe_id) return "Para Supervisão, escolha a equipe dela.";
   return null;
 }
 
@@ -77,15 +75,6 @@ export async function editarUsuario(_e: Estado, form: FormData): Promise<Estado>
   if (!podeMexer(s, atual) || !podeMexer(s, c.tipo)) return { erro: "Só o master pode alterar um master." };
   if (id === s.id && (c.tipo !== s.tipo || !ativo))
     return { erro: "Você não pode mudar o seu próprio tipo nem se desativar." };
-
-  // Supervisora que vira outro tipo deixaria a equipe órfã.
-  if (atual === "supervisao" && c.tipo !== "supervisao") {
-    const { count } = await banco()
-      .from("vendedores")
-      .select("id", { count: "exact", head: true })
-      .eq("supervisora_id", id);
-    if (count) return { erro: "Esta supervisora tem vendedores. Passe a equipe para outra supervisora antes." };
-  }
 
   const mudancas: Record<string, unknown> = { ...c, ativo, atualizado_em: new Date().toISOString() };
   const { data: antes } = await banco().from("usuarios").select("ativo, sessao_versao").eq("id", id).single();
@@ -136,8 +125,6 @@ export async function excluirUsuario(id: string): Promise<Estado> {
 
   const { error } = await banco().from("usuarios").delete().eq("id", id);
   if (error) {
-    if (error.code === "23503")
-      return { erro: "Esta supervisora tem vendedores na equipe. Passe ou remova os vendedores em Equipes antes." };
     return { erro: "Não foi possível excluir." };
   }
   revalidatePath("/usuarios");

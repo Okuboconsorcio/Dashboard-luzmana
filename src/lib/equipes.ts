@@ -4,45 +4,75 @@ import { chaveNome } from "./texto";
 import type { Venda } from "./planilha";
 import type { LinhaMeta } from "./metas";
 import type { Sessao } from "./sessao";
-import type { Usuario, Vendedor } from "./tipos";
+import type { Alocacao, Equipe, Vendedor } from "./tipos";
 
 /**
- * Equipes = supervisoras (logins do tipo "supervisao") e os vendedores que
- * master/diretoria colocam em cada uma, com a meta de cada vendedor.
+ * Equipes, vendedores e alocações (quem está em qual equipe, com qual meta,
+ * em quais ciclos).
  *
- * O vendedor é ligado às vendas pelo nome da coluna OPERADOR(A) da planilha
- * (sem diferença de acento ou maiúscula).
+ * A pergunta "quem estava na equipe da Fernanda em Dezembro/2026, e com qual
+ * meta?" é sempre respondida pelas alocações que valiam NAQUELE ciclo — por
+ * isso sair da equipe ou mudar a meta não apaga o passado.
+ *
+ * O vendedor é ligado às vendas por qualquer um dos nomes dele na planilha
+ * (coluna OPERADOR(A)), sem diferença de acento, maiúscula ou espaço duplo.
  */
 
-export type Equipe = {
-  supervisora: Pick<Usuario, "id" | "nome" | "email" | "nome_planilha">;
+export type Estrutura = {
+  equipes: Equipe[];
   vendedores: Vendedor[];
+  alocacoes: Alocacao[];
 };
 
-export async function carregarEquipes(): Promise<Equipe[]> {
-  const [{ data: sups, error: e1 }, { data: vends, error: e2 }] = await Promise.all([
+export async function carregarEstrutura(): Promise<Estrutura> {
+  const [e, v, a] = await Promise.all([
+    banco().from("equipes").select("id, nome, nome_planilha, ativa").order("nome"),
+    banco().from("vendedores").select("id, nome, nomes_planilha").order("nome"),
     banco()
-      .from("usuarios")
-      .select("id, nome, email, nome_planilha")
-      .eq("tipo", "supervisao")
-      .eq("ativo", true)
-      .order("nome"),
-    banco().from("vendedores").select("id, nome, supervisora_id, meta").order("nome"),
+      .from("alocacoes")
+      .select("id, vendedor_id, equipe_id, meta, ciclo_inicio, ciclo_fim")
+      .order("ciclo_inicio"),
   ]);
-  if (e1) throw new Error(`Erro ao ler supervisoras: ${e1.message}`);
-  if (e2) throw new Error(`Erro ao ler vendedores: ${e2.message}`);
+  for (const r of [e, v, a]) if (r.error) throw new Error(`Erro ao ler as equipes: ${r.error.message}`);
 
-  return (sups ?? []).map((s) => ({
-    supervisora: s,
-    vendedores: (vends ?? [])
-      .filter((v) => v.supervisora_id === s.id)
-      .map((v) => ({ ...v, meta: Number(v.meta) })),
-  }));
+  return {
+    equipes: (e.data ?? []) as Equipe[],
+    vendedores: (v.data ?? []) as Vendedor[],
+    alocacoes: (a.data ?? []).map((x) => ({ ...x, meta: Number(x.meta) })) as Alocacao[],
+  };
 }
 
-/** Supervisão vê só a própria equipe; master e diretoria veem todas. */
-export function equipesVisiveis(equipes: Equipe[], s: Sessao): Equipe[] {
-  return s.gestor ? equipes : equipes.filter((e) => e.supervisora.id === s.id);
+/** A alocação vale no ciclo? */
+export function valeNoCiclo(a: Pick<Alocacao, "ciclo_inicio" | "ciclo_fim">, ciclo: string): boolean {
+  return a.ciclo_inicio <= ciclo && (a.ciclo_fim === null || a.ciclo_fim >= ciclo);
+}
+
+/** Supervisão vê só a própria equipe; master e diretoria veem as ativas. */
+export function equipesVisiveis(est: Estrutura, s: Sessao): Equipe[] {
+  if (s.gestor) return est.equipes.filter((e) => e.ativa);
+  return est.equipes.filter((e) => e.id === s.equipeId);
+}
+
+/** Mapa "nome da planilha (normalizado)" → vendedor. */
+export function indiceDeNomes(vendedores: Vendedor[]): Map<string, Vendedor> {
+  const m = new Map<string, Vendedor>();
+  for (const v of vendedores) {
+    m.set(chaveNome(v.nome), v);
+    for (const n of v.nomes_planilha) m.set(chaveNome(n), v);
+  }
+  return m;
+}
+
+export type MembroNoCiclo = { alocacao: Alocacao; vendedor: Vendedor };
+
+/** Quem estava na equipe naquele ciclo. */
+export function membrosNoCiclo(est: Estrutura, equipeId: string, ciclo: string): MembroNoCiclo[] {
+  const porId = new Map(est.vendedores.map((v) => [v.id, v]));
+  return est.alocacoes
+    .filter((a) => a.equipe_id === equipeId && valeNoCiclo(a, ciclo))
+    .map((a) => ({ alocacao: a, vendedor: porId.get(a.vendedor_id)! }))
+    .filter((m) => m.vendedor)
+    .sort((x, y) => x.vendedor.nome.localeCompare(y.vendedor.nome, "pt-BR"));
 }
 
 export function ehCancelada(v: Pick<Venda, "status">): boolean {
@@ -50,24 +80,36 @@ export function ehCancelada(v: Pick<Venda, "status">): boolean {
 }
 
 /**
- * Linhas de meta da equipe no período: uma por vendedor, com o realizado
- * (vendas não canceladas) e o cancelado à parte.
+ * Linhas de meta da equipe no ciclo: uma por vendedor que estava nela, com a
+ * meta daquele ciclo, o realizado (vendas não canceladas do ciclo) e o
+ * cancelado à parte. `vendasDoCiclo` já vem cortada nas datas do ciclo.
  */
-export function linhasDeMeta(equipe: Equipe, vendas: Venda[]): LinhaMeta[] {
-  const porOperador = new Map<string, LinhaMeta>();
-  for (const v of equipe.vendedores) {
-    porOperador.set(chaveNome(v.nome), {
-      id: v.id,
-      nome: v.nome,
-      meta: v.meta,
-      realizado: 0,
-      contratos: 0,
-      cancelado: 0,
-      contratosCancelados: 0,
-    });
-  }
-  for (const venda of vendas) {
-    const linha = porOperador.get(chaveNome(venda.operador));
+export function linhasDeMeta(
+  est: Estrutura,
+  equipeId: string,
+  ciclo: string,
+  vendasDoCiclo: Venda[]
+): LinhaMeta[] {
+  const membros = membrosNoCiclo(est, equipeId, ciclo);
+  const indice = indiceDeNomes(membros.map((m) => m.vendedor));
+  const linhas = new Map<string, LinhaMeta>(
+    membros.map((m) => [
+      m.vendedor.id,
+      {
+        id: m.vendedor.id,
+        nome: m.vendedor.nome,
+        meta: m.alocacao.meta,
+        realizado: 0,
+        contratos: 0,
+        cancelado: 0,
+        contratosCancelados: 0,
+      },
+    ])
+  );
+
+  for (const venda of vendasDoCiclo) {
+    const vendedor = indice.get(chaveNome(venda.operador));
+    const linha = vendedor && linhas.get(vendedor.id);
     if (!linha) continue;
     if (ehCancelada(venda)) {
       linha.cancelado += venda.credito;
@@ -77,33 +119,32 @@ export function linhasDeMeta(equipe: Equipe, vendas: Venda[]): LinhaMeta[] {
       linha.contratos += 1;
     }
   }
-  return [...porOperador.values()].sort((a, b) => b.realizado - a.realizado);
+  return [...linhas.values()].sort((a, b) => b.realizado - a.realizado);
 }
 
 /**
  * As vendas que a pessoa pode ver em "Meus clientes".
- * Supervisão: as da coluna SUPERVISÃO com o nome dela e as dos vendedores da
- * equipe dela (cobre a planilha com a supervisão escrita errado).
+ * Supervisão: as da coluna SUPERVISÃO com o nome da equipe dela e as de quem
+ * já esteve na equipe dela (cobre a planilha com a supervisão escrita errado).
  */
-export function vendasDoEscopo(
-  vendas: Venda[],
-  s: Sessao,
-  equipes: Equipe[]
-): Venda[] {
+export function vendasDoEscopo(vendas: Venda[], s: Sessao, est: Estrutura): Venda[] {
   if (s.gestor) return vendas;
 
-  const minha = equipes.find((e) => e.supervisora.id === s.id);
-  const operadores = new Set((minha?.vendedores ?? []).map((v) => chaveNome(v.nome)));
-  const nomes = new Set(
-    [s.nomePlanilha, s.nome].filter(Boolean).map((n) => chaveNome(n))
+  const equipe = est.equipes.find((e) => e.id === s.equipeId);
+  if (!equipe) return [];
+
+  const idsDaEquipe = new Set(
+    est.alocacoes.filter((a) => a.equipe_id === equipe.id).map((a) => a.vendedor_id)
   );
+  const nomes = new Set(
+    est.vendedores
+      .filter((v) => idsDaEquipe.has(v.id))
+      .flatMap((v) => [v.nome, ...v.nomes_planilha])
+      .map(chaveNome)
+  );
+  const supervisao = chaveNome(equipe.nome_planilha);
 
   return vendas.filter(
-    (v) => nomes.has(chaveNome(v.supervisao)) || operadores.has(chaveNome(v.operador))
+    (v) => chaveNome(v.supervisao) === supervisao || nomes.has(chaveNome(v.operador))
   );
-}
-
-/** Nome da equipe para gráficos: o nome da supervisora como está na planilha. */
-export function nomeDaEquipe(e: Equipe): string {
-  return (e.supervisora.nome_planilha || e.supervisora.nome).toUpperCase();
 }

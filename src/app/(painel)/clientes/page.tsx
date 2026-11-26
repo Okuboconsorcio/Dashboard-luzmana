@@ -1,7 +1,7 @@
 import { exigirSessao } from "@/lib/sessao";
 import { lerVendas } from "@/lib/planilha";
 import { cicloAtual, hojeIso, listarCiclos } from "@/lib/ciclos";
-import { carregarEquipes, equipesVisiveis, linhasDeMeta, vendasDoEscopo } from "@/lib/equipes";
+import { carregarEstrutura, equipesVisiveis, linhasDeMeta, valeNoCiclo, vendasDoEscopo } from "@/lib/equipes";
 import { chaveNome } from "@/lib/texto";
 import Cabecalho from "@/components/cabecalho";
 import ErroPlanilha from "@/components/erro-planilha";
@@ -12,7 +12,7 @@ export const metadata = { title: "Meus clientes" };
 
 export default async function ClientesPage() {
   const s = await exigirSessao();
-  const equipes = await carregarEquipes();
+  const est = await carregarEstrutura();
 
   let base;
   try {
@@ -26,7 +26,7 @@ export default async function ClientesPage() {
     );
   }
 
-  const escopo = vendasDoEscopo(base.vendas, s, equipes);
+  const escopo = vendasDoEscopo(base.vendas, s, est);
   const clientes: Cliente[] = escopo
     .map((v) => ({
       linha: v.linha,
@@ -45,14 +45,21 @@ export default async function ClientesPage() {
     }))
     .sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : b.linha - a.linha));
 
-  // Meta de cada vendedor (para a tabela "Minha equipe"): a cadastrada em Equipes.
-  const metas: Record<string, number> = {};
-  // Só das equipes que a pessoa enxerga.
-  for (const e of equipesVisiveis(equipes, s)) for (const v of e.vendedores) metas[chaveNome(v.nome)] = v.meta;
-
   // A supervisora vê o andamento da meta da equipe no topo, como no Polaris.
   const ciclo = cicloAtual();
-  const minha = s.gestor ? null : equipesVisiveis(equipes, s)[0];
+  const visiveis = equipesVisiveis(est, s);
+  const minha = s.gestor ? null : visiveis[0];
+
+  // Meta de cada vendedor no ciclo atual (tabela "Minha equipe"), só das equipes visíveis,
+  // indexada por todos os nomes dele na planilha.
+  const idsVisiveis = new Set(visiveis.map((e) => e.id));
+  const metas: Record<string, number> = {};
+  for (const a of est.alocacoes) {
+    if (!idsVisiveis.has(a.equipe_id) || !valeNoCiclo(a, ciclo.chave)) continue;
+    const v = est.vendedores.find((x) => x.id === a.vendedor_id);
+    if (!v) continue;
+    for (const n of [v.nome, ...v.nomes_planilha]) metas[chaveNome(n)] = a.meta;
+  }
   const doCiclo = base.vendas.filter((v) => v.data >= ciclo.inicio && v.data <= ciclo.fim);
 
   return (
@@ -60,7 +67,7 @@ export default async function ClientesPage() {
       {minha && (
         <PainelMeta
           titulo="Meta da equipe"
-          linhas={linhasDeMeta(minha, doCiclo)}
+          linhas={linhasDeMeta(est, minha.id, ciclo.chave, doCiclo)}
           ciclo={ciclo}
           hoje={hojeIso()}
           mostrarEquipe={false}
