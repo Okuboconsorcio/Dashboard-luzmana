@@ -29,8 +29,10 @@ export async function enviarEmail(dados: {
   mensagem?: string;
   botao?: { texto: string; url: string };
 }): Promise<ResultadoEmail> {
-  const usuario = process.env.EMAIL_SMTP_USUARIO;
-  const senha = process.env.EMAIL_SMTP_SENHA;
+  // Tira aspas e espaços que às vezes vêm junto quando o valor é colado na Vercel.
+  const limpo = (v?: string) => v?.trim().replace(/^["']|["']$/g, "");
+  const usuario = limpo(process.env.EMAIL_SMTP_USUARIO);
+  const senha = limpo(process.env.EMAIL_SMTP_SENHA);
   if (!usuario || !senha) return { enviado: false, motivo: "e-mail ainda não configurado no servidor" };
   if (!dados.para?.includes("@")) return { enviado: false, motivo: "destinatário sem e-mail" };
 

@@ -20,7 +20,7 @@ import {
   prazoPara,
   type Chamado,
 } from "@/lib/chamados";
-import { BUCKET_ANEXOS, chamadoPorId, emailsDaVez, quem } from "@/lib/chamados-servidor";
+import { BUCKET_ANEXOS, chamadoPorId, emailsEnvolvidos, quem } from "@/lib/chamados-servidor";
 import { enviarEmail, urlDoPainel } from "@/lib/email";
 
 export type VendaEncontrada = {
@@ -105,18 +105,23 @@ async function guardarAnexos(chamadoId: number, mensagemId: number, arquivos: Fi
 
 /* ─── Aviso por e-mail ──────────────────────────────────────────────── */
 
-async function avisar(c: Chamado, titulo: string, autor: string, mensagem: string): Promise<string | null> {
-  const destinos = await emailsDaVez(c);
+async function avisar(
+  c: Chamado,
+  titulo: string,
+  autor: { id: string; nome: string },
+  mensagem: string
+): Promise<string | null> {
+  const destinos = await emailsEnvolvidos(c, autor.id);
   if (destinos.length === 0) return null;
   const linhas = [
-    { rotulo: "Chamado", value: `#${c.id}` },
-    { rotulo: "Tipo", value: c.tipo },
-    { rotulo: "Cliente", value: c.cliente_nome ?? "—" },
-    { rotulo: "Contrato", value: c.contrato ?? "—" },
-    { rotulo: "Crédito", value: c.credito ? moeda(c.credito) : "—" },
-    { rotulo: "Prioridade", value: c.prioridade ?? "A definir" },
-    { rotulo: "Por", value: autor },
-  ].map((l) => ({ rotulo: l.rotulo, valor: l.value }));
+    { rotulo: "Chamado", valor: `#${c.id}` },
+    { rotulo: "Tipo", valor: c.tipo },
+    { rotulo: "Cliente", valor: c.cliente_nome ?? "—" },
+    { rotulo: "Contrato", valor: c.contrato ?? "—" },
+    { rotulo: "Crédito", valor: c.credito ? moeda(c.credito) : "—" },
+    { rotulo: "Prioridade", valor: c.prioridade ?? "A definir" },
+    { rotulo: "Por", valor: autor.nome },
+  ];
 
   const resultados = await Promise.all(
     destinos.map((para) =>
@@ -213,7 +218,7 @@ export async function abrirChamado(_e: Estado, form: FormData): Promise<Estado> 
 
   const falhas = msg && arquivos.length ? await guardarAnexos(novo.id, msg.id, arquivos) : [];
   const chamado = await chamadoPorId(novo.id);
-  const falhaEmail = chamado ? await avisar(chamado, "Novo chamado para você", s.nome, descricao) : null;
+  const falhaEmail = chamado ? await avisar(chamado, "Novo chamado", { id: s.id, nome: s.nome }, descricao) : null;
 
   revalidatePath("/chamados", "layout");
   const avisos = [
@@ -297,7 +302,7 @@ export async function responderChamado(_e: Estado, form: FormData): Promise<Esta
     ? await avisar(
         atualizado,
         fim ? `Chamado ${status.toLowerCase()}` : "Nova resposta no chamado",
-        s.nome,
+        { id: s.id, nome: s.nome },
         mensagem
       )
     : null;

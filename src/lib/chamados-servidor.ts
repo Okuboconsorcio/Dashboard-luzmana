@@ -51,15 +51,40 @@ export async function contarMinhaVez(s: Sessao): Promise<number> {
   return (data ?? []).filter((c) => !finalizado(c as Chamado) && minhaVez(c as Chamado, q)).length;
 }
 
-/** E-mails de quem deve ser avisado: a pessoa da vez, ou todos os masters ativos. */
-export async function emailsDaVez(c: Pick<Chamado, "vez_adm" | "vez_usuario_id">): Promise<string[]> {
-  const consulta = banco().from("usuarios").select("email").eq("ativo", true);
-  const { data } = c.vez_adm
-    ? await consulta.eq("tipo", "master")
-    : c.vez_usuario_id
-      ? await consulta.eq("id", c.vez_usuario_id)
-      : { data: [] };
-  return (data ?? []).map((u) => u.email).filter(Boolean);
+/**
+ * E-mails de quem participa do chamado, menos quem acabou de agir.
+ *
+ * Regra do Nicolas (27/11/2026): só as pessoas envolvidas recebem aviso.
+ * Envolvidos = quem abriu + o destinatário. Quando o destino é o ADM, os
+ * masters só entram enquanto nenhum deles respondeu; depois, fica só o master
+ * que já participou da conversa.
+ */
+export async function emailsEnvolvidos(
+  c: Pick<Chamado, "id" | "criado_por_id" | "destino_adm" | "destino_usuario_id">,
+  autorId: string
+): Promise<string[]> {
+  const ids = new Set<string>();
+  if (c.criado_por_id) ids.add(c.criado_por_id);
+  if (c.destino_usuario_id) ids.add(c.destino_usuario_id);
+
+  if (c.destino_adm) {
+    const [{ data: masters }, { data: autores }] = await Promise.all([
+      banco().from("usuarios").select("id").eq("tipo", "master").eq("ativo", true),
+      banco().from("chamados_mensagens").select("autor_id").eq("chamado_id", c.id),
+    ]);
+    const idsMaster = new Set((masters ?? []).map((m) => m.id));
+    const mastersQueResponderam = (autores ?? [])
+      .map((m) => m.autor_id)
+      .filter((id): id is string => !!id && idsMaster.has(id) && id !== c.criado_por_id);
+    const alvo = mastersQueResponderam.length > 0 ? mastersQueResponderam : [...idsMaster];
+    for (const id of alvo) ids.add(id);
+  }
+
+  ids.delete(autorId);
+  if (ids.size === 0) return [];
+
+  const { data } = await banco().from("usuarios").select("email").eq("ativo", true).in("id", [...ids]);
+  return [...new Set((data ?? []).map((u) => u.email).filter(Boolean))];
 }
 
 /** Pessoas para quem dá para mandar chamado (logins ativos, menos você). */
