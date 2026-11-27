@@ -43,7 +43,7 @@ npm run criar-usuario          # cria o primeiro master; a senha é digitada no 
 ```
 
 Depois disso, todo o resto (diretoria, supervisoras) é criado na tela **Usuários**. Cada supervisora
-precisa do "nome na coluna SUPERVISÃO" igual ao da planilha.
+é ligada à equipe dela; a equipe guarda o nome como aparece na coluna SUPERVISÃO da planilha.
 
 ## Variáveis de ambiente (Vercel > Settings > Environment Variables)
 
