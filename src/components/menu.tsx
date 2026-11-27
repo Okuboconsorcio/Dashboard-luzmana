@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export type ItemMenu = { href: string; rotulo: string; icone: keyof typeof ICONES };
+export type ItemMenu = { href: string; rotulo: string; icone: keyof typeof ICONES; contador?: number };
 
 const ICONES = {
   inicio: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
@@ -11,6 +11,7 @@ const ICONES = {
     "M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6m13 9v-1a4 4 0 0 0-3-3.87M16 4.13a3 3 0 0 1 0 5.74",
   dashboard: "M4 20V10m6 10V4m6 16v-7m6 7H2",
   clientes: "M4 6h16M4 12h16M4 18h10",
+  chamados: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12zM8 11h8M8 14.5h5",
   relatorios: "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zm0 0v6h6M8 13h8M8 17h5",
   usuarios:
     "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8m-7 9a7 7 0 0 1 14 0M19 8v6m3-3h-6",
@@ -55,7 +56,12 @@ export function MenuLateral({ itens }: { itens: ItemMenu[] }) {
             }`}
           >
             <Icone nome={i.icone} />
-            {i.rotulo}
+            <span className="flex-1">{i.rotulo}</span>
+            {!!i.contador && (
+              <span className={`rounded-full px-1.5 text-[0.65rem] font-bold ${a ? "bg-white text-azul" : "bg-azul text-white"}`}>
+                {i.contador}
+              </span>
+            )}
           </Link>
         );
       })}
@@ -80,6 +86,7 @@ export function MenuFaixa({ itens }: { itens: ItemMenu[] }) {
           >
             <Icone nome={i.icone} />
             {i.rotulo}
+            {!!i.contador && <span className="rounded-full bg-white px-1.5 text-[0.6rem] font-bold text-azul">{i.contador}</span>}
           </Link>
         );
       })}

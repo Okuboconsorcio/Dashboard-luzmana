@@ -25,6 +25,7 @@ export type Venda = {
   /** Data da venda em ISO (AAAA-MM-DD). */
   data: string;
   cliente: string;
+  cpf: string;
   contrato: string;
   supervisao: string;
   operador: string;
@@ -102,6 +103,7 @@ async function buscarBase(): Promise<Base> {
     produto: indice("PRODUTO"),
     data: indice("DATA VENDA"),
     cliente: indice("NOME CLIENTE"),
+    cpf: indice("CPF"),
     contrato: indice("CONTRATO"),
     supervisao: indice("SUPERVISÃO"),
     operador: indice("OPERADOR(A)"),
@@ -140,6 +142,7 @@ async function buscarBase(): Promise<Base> {
       produto: maiusculo(l, col.produto),
       data,
       cliente: maiusculo(l, col.cliente, "NÃO INFORMADO"),
+      cpf: pegar(l, col.cpf),
       contrato: pegar(l, col.contrato),
       supervisao: maiusculo(l, col.supervisao, PADRAO.supervisao),
       operador: maiusculo(l, col.operador, PADRAO.operador),

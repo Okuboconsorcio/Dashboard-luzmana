@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   // Empacotado, o caminho quebra; como pacote externo ele é lido do node_modules.
   serverExternalPackages: ["pdfkit"],
   poweredByHeader: false,
+  // Anexos dos chamados: até 4 MB por mensagem (a Vercel aceita 4,5 MB por envio).
+  experimental: {
+    serverActions: { bodySizeLimit: "4.5mb" },
+  },
   async headers() {
     return [
       {

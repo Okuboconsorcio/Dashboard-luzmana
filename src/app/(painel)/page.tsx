@@ -8,6 +8,7 @@ import type { Aviso } from "@/lib/tipos";
 import PainelMeta from "@/components/painel-meta";
 import ErroPlanilha from "@/components/erro-planilha";
 import BotaoAtualizar from "@/components/botao-atualizar";
+import { contarMinhaVez } from "@/lib/chamados-servidor";
 import Avisos from "./avisos";
 
 export default async function InicioPage() {
@@ -24,6 +25,7 @@ export default async function InicioPage() {
 
   const est = await carregarEstrutura();
   const equipes = equipesVisiveis(est, s);
+  const chamadosMinhaVez = await contarMinhaVez(s).catch(() => 0);
 
   let erroPlanilha = "";
   let lidaEm: number | undefined;
@@ -58,6 +60,20 @@ export default async function InicioPage() {
         </div>
         {lidaEm !== undefined && <BotaoAtualizar lidaEm={lidaEm} />}
       </header>
+
+      {chamadosMinhaVez > 0 && (
+        <Link
+          href="/chamados"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-azul bg-azul px-5 py-3.5 text-white transition-colors hover:bg-azul-escuro"
+        >
+          <span className="font-medium">
+            {chamadosMinhaVez === 1
+              ? "1 chamado está aguardando a sua resposta."
+              : `${chamadosMinhaVez} chamados estão aguardando a sua resposta.`}
+          </span>
+          <span className="text-sm font-semibold">Abrir chamados →</span>
+        </Link>
+      )}
 
       <div className="grid gap-8 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         {/* Metas */}

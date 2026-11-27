@@ -2,16 +2,19 @@ import { exigirSessao } from "@/lib/sessao";
 import { nomeDoTipo } from "@/lib/tipos";
 import { Logo } from "@/components/logo";
 import { MenuFaixa, MenuLateral, type ItemMenu } from "@/components/menu";
+import { contarMinhaVez } from "@/lib/chamados-servidor";
 import { sair } from "../login/actions";
 
 export default async function PainelLayout({ children }: { children: React.ReactNode }) {
   const s = await exigirSessao();
+  const chamadosMinhaVez = await contarMinhaVez(s).catch(() => 0);
 
   const itens: ItemMenu[] = [
     { href: "/", rotulo: "Início", icone: "inicio" },
     { href: "/equipes", rotulo: "Equipes", icone: "equipes" },
     { href: "/dashboard", rotulo: "Dashboard de vendas", icone: "dashboard" },
     { href: "/clientes", rotulo: "Meus clientes", icone: "clientes" },
+    { href: "/chamados", rotulo: "Chamados", icone: "chamados", contador: chamadosMinhaVez },
     ...(s.gestor
       ? ([
           { href: "/relatorios", rotulo: "Relatórios", icone: "relatorios" },

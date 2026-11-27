@@ -11,6 +11,7 @@ Next.js 16 + Tailwind v4, hospedado na Vercel.
 | Equipes | todos (supervisão vê só a dela) | Master/diretoria montam a equipe de cada supervisora e a meta de cada vendedor (padrão 13 cotas = R$ 780.000). Meta da supervisora = soma da equipe |
 | Dashboard de vendas | todos | Filtros (ciclo ou datas, supervisão, operador, auditoria, status), KPIs, barras e pizza por equipe, tabela de supervisão, top 10 vendedores e crédito por dia útil |
 | Meus clientes | todos (supervisão vê só a equipe dela) | Igual ao Polaris: filtros, KPIs, lista e ficha completa do cliente |
+| Chamados | todos | Abrir chamado a partir de uma venda (contrato ou CPF), conversa com anexos, caixa de entrada e finalizados. O master é o ADM: recebe os chamados e define status e prioridade (prazo: urgente 1 dia, alta 2, média 4, baixa 6). Aviso por e-mail com o visual Luzmana |
 | Relatórios | master e diretoria | Fechamento de vendas em .xlsx e .pdf (mesma regra do Streamlit: só STATUS ATIVO) |
 | Usuários | master e diretoria | Criar, editar (nome, e-mail, tipo, ativo), trocar senha e excluir. Só o master mexe em master |
 
@@ -19,8 +20,9 @@ Next.js 16 + Tailwind v4, hospedado na Vercel.
 - **Vendas:** planilha "ACOMPANHAMENTO VENDAS - LUZMANA", aba `VENDAS -LM` (Google Sheets), só leitura.
   As colunas são achadas pelo nome do cabeçalho. A leitura fica 3 minutos em memória; o botão
   "Planilha lida às…" força uma nova leitura.
-- **Logins, equipes, metas e avisos:** Supabase `portal-okubo`, schema `painel_luzmana`
-  (separado do Polaris). Migração em `supabase/migrations/`.
+- **Logins, equipes, metas, avisos e chamados:** Supabase `portal-okubo`, schema `painel_luzmana`
+  (separado do Polaris). Migrações em `supabase/migrations/`. Anexos dos chamados no bucket privado
+  `painel-luzmana-chamados` (até 4 MB por mensagem).
 - Ciclo: dia 20 a dia 19, com o nome do mês em que termina. Dias úteis sem feriados nacionais.
 - Cota = R$ 60.000. Venda com STATUS cancelado não conta na meta (aparece à parte).
 
@@ -46,7 +48,8 @@ precisa do "nome na coluna SUPERVISÃO" igual ao da planilha.
 ## Variáveis de ambiente (Vercel > Settings > Environment Variables)
 
 `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SESSAO_SEGREDO`, `PLANILHA_VENDAS_ID`, `PLANILHA_VENDAS_ABA`,
-`GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`. Descrição de cada uma em `.env.example`.
+`GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY` e, para os e-mails dos chamados, `EMAIL_SMTP_USUARIO`,
+`EMAIL_SMTP_SENHA` (e opcionalmente `EMAIL_REMETENTE`, `PAINEL_URL`). Descrição de cada uma em `.env.example`.
 
 ## Segurança
 
