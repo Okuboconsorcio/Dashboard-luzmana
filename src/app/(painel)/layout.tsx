@@ -17,6 +17,7 @@ export default async function PainelLayout({ children }: { children: React.React
     { href: "/chamados", rotulo: "Chamados", icone: "chamados", contador: chamadosMinhaVez },
     ...(s.gestor
       ? ([
+          { href: "/leads", rotulo: "Leads", icone: "leads" },
           { href: "/relatorios", rotulo: "Relatórios", icone: "relatorios" },
           { href: "/usuarios", rotulo: "Usuários", icone: "usuarios" },
         ] as ItemMenu[])

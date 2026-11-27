@@ -37,6 +37,9 @@ export type Venda = {
   documento: string;
   pagamento: string;
   assinatura: string;
+  /** Coluna ID: o ID do lead que gerou a venda (quando veio de lead). */
+  idLead: string;
+  telefone: string;
 };
 
 /** A linha inteira, com todas as colunas — usada na ficha do cliente. */
@@ -115,6 +118,8 @@ async function buscarBase(): Promise<Base> {
     documento: indice("DOCUMENTO"),
     pagamento: indice("PAGAMENTO"),
     assinatura: indice("ASSINATURA CONTRATO"),
+    idLead: indice("ID"),
+    telefone: indice("TELEFONE"),
   };
 
   if (col.data < 0 || col.credito < 0) {
@@ -154,6 +159,8 @@ async function buscarBase(): Promise<Base> {
       documento: maiusculo(l, col.documento),
       pagamento: maiusculo(l, col.pagamento),
       assinatura: maiusculo(l, col.assinatura),
+      idLead: pegar(l, col.idLead).toLowerCase(),
+      telefone: pegar(l, col.telefone),
     });
   });
 

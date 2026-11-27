@@ -12,6 +12,7 @@ const ICONES = {
   dashboard: "M4 20V10m6 10V4m6 16v-7m6 7H2",
   clientes: "M4 6h16M4 12h16M4 18h10",
   chamados: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12zM8 11h8M8 14.5h5",
+  leads: "M3 4h18l-7 8.5V19l-4 2v-8.5z",
   relatorios: "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zm0 0v6h6M8 13h8M8 17h5",
   usuarios:
     "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8m-7 9a7 7 0 0 1 14 0M19 8v6m3-3h-6",

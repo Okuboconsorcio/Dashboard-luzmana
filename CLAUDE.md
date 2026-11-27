@@ -7,7 +7,10 @@ Sistema interno da Luzmana (painel.luzmana.com.br). Leia o README antes de mexer
 - Sem senha, token ou chave no repositório. Segredos só no `.env.local` e nas variáveis da Vercel.
 - O painel só LÊ a planilha de vendas. Nunca gravar nela.
 - Banco: Supabase `portal-okubo`, schema `painel_luzmana`. Não tocar nos schemas `polaris`,
-  `leads_luzmana` nem nos outros a partir daqui.
+  `leads_luzmana` nem nos outros a partir daqui. Exceção: o `leads_luzmana` é LIDO (nunca gravado)
+  pelas funções `painel_luzmana.leads_campanha_dia` e `leads_das_vendas`.
+- Leads: só a captação própria da Luzmana; nada da agência (decisão do Nicolas, 27/11/2026). Só master e
+  diretoria veem. Na Meta o painel só lê (insights e histórico de aportes).
 - Migração nova = arquivo novo em `supabase/migrations/`. Destrutiva: escreve o arquivo, não roda.
 - `npm run build` limpo antes de qualquer push.
 - Tudo em português do Brasil: nomes de arquivos, funções, variáveis e textos.
