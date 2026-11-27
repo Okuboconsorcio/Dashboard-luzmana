@@ -52,16 +52,15 @@ export async function contarMinhaVez(s: Sessao): Promise<number> {
 }
 
 /**
- * E-mails de quem participa do chamado, menos quem acabou de agir.
+ * E-mails de quem participa do chamado.
  *
- * Regra do Nicolas (27/11/2026): só as pessoas envolvidas recebem aviso.
- * Envolvidos = quem abriu + o destinatário. Quando o destino é o ADM, os
- * masters só entram enquanto nenhum deles respondeu; depois, fica só o master
- * que já participou da conversa.
+ * Regra do Nicolas (27/11/2026): o aviso vai para quem abriu E para quem
+ * recebeu o chamado — sempre os dois, inclusive quem acabou de agir — e para
+ * mais ninguém. Quando o destino é o ADM, os masters só entram enquanto nenhum
+ * deles respondeu; depois, fica só o master que já participou da conversa.
  */
 export async function emailsEnvolvidos(
-  c: Pick<Chamado, "id" | "criado_por_id" | "destino_adm" | "destino_usuario_id">,
-  autorId: string
+  c: Pick<Chamado, "id" | "criado_por_id" | "destino_adm" | "destino_usuario_id">
 ): Promise<string[]> {
   const ids = new Set<string>();
   if (c.criado_por_id) ids.add(c.criado_por_id);
@@ -80,7 +79,6 @@ export async function emailsEnvolvidos(
     for (const id of alvo) ids.add(id);
   }
 
-  ids.delete(autorId);
   if (ids.size === 0) return [];
 
   const { data } = await banco().from("usuarios").select("email").eq("ativo", true).in("id", [...ids]);

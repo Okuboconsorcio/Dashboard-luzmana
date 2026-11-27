@@ -111,7 +111,7 @@ async function avisar(
   autor: { id: string; nome: string },
   mensagem: string
 ): Promise<string | null> {
-  const destinos = await emailsEnvolvidos(c, autor.id);
+  const destinos = await emailsEnvolvidos(c);
   if (destinos.length === 0) return null;
   const linhas = [
     { rotulo: "Chamado", valor: `#${c.id}` },
